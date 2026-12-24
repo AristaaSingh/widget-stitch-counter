@@ -68,6 +68,16 @@ enum Art {
 
     /// The sticker frame at a given size, with its hearts and stars separated so they can be drawn bigger.
     static func stickerFrame(width: Int, height: Int) -> (frame: CGImage?, stickers: [Sticker]) {
+        let key = "\(width)x\(height)"
+        if let made = stickerFrames[key] { return made }
+        let made = makeStickerFrame(width: width, height: height)
+        stickerFrames[key] = made
+        return made
+    }
+
+    private static var stickerFrames: [String: (frame: CGImage?, stickers: [Sticker])] = [:]
+
+    private static func makeStickerFrame(width: Int, height: Int) -> (frame: CGImage?, stickers: [Sticker]) {
         guard let source = image("Frame_Sticker_Pink_Source_9Slice"),
               let context = canvas(source.width, source.height) else { return (nil, []) }
         let w = source.width, h = source.height, row = context.bytesPerRow
@@ -86,6 +96,7 @@ enum Art {
         }
 
         var stickers: [Sticker] = []
+        var holes: [(x: Int, y: Int)] = []
         for colors in [heart, star] {
             // One of each sits in the top left corner, and another in the bottom right.
             for bottomRight in [false, true] {
@@ -99,6 +110,7 @@ enum Art {
                       let minY = points.map(\.y).min(), let maxY = points.map(\.y).max(),
                       let cut = canvas(maxX - minX + 1, maxY - minY + 1),
                       let out = cut.data?.assumingMemoryBound(to: UInt8.self) else { continue }
+                holes += points
                 for point in points {
                     for channel in 0..<4 {
                         out[(point.y - minY) * cut.bytesPerRow + (point.x - minX) * 4 + channel] =
@@ -113,10 +125,62 @@ enum Art {
                 if let image = cut.makeImage() { stickers.append(Sticker(image: image, center: center)) }
             }
         }
-        let plain = context.makeImage().flatMap {
-            frame($0, width: width, height: height, left: 12, top: 12, right: 12, bottom: 12)
+        func stretched(_ image: CGImage?) -> CGImage? {
+            image.flatMap { frame($0, width: width, height: height, left: 12, top: 12, right: 12, bottom: 12) }
         }
-        return (plain, stickers)
+        // The same frame in the pack's other pastels, with the stickers cleared the same way.
+        let others = ["Lavender", "Sky", "Mint"].compactMap { color -> CGImage? in
+            guard let variant = image("Frame_Sticker_\(color)_Source_9Slice"),
+                  let copy = canvas(w, h) else { return nil }
+            copy.draw(variant, in: CGRect(x: 0, y: 0, width: w, height: h))
+            guard let pixels = copy.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+            let clean = Array(UnsafeBufferPointer(start: pixels, count: copy.bytesPerRow * h))
+            for point in holes {
+                for channel in 0..<4 {
+                    pixels[point.y * copy.bytesPerRow + point.x * 4 + channel] =
+                        clean[point.y * copy.bytesPerRow + (w - 1 - point.x) * 4 + channel]
+                }
+            }
+            return stretched(copy.makeImage())
+        }
+        let pink = stretched(context.makeImage())
+        return (pink.flatMap { holographic($0, others) } ?? pink, stickers)
+    }
+
+    /// Washes the rim of a frame through several colourways in dithered diagonal bands, with a few glints.
+    private static func holographic(_ base: CGImage, _ others: [CGImage]) -> CGImage? {
+        let width = base.width, height = base.height
+        let layers = ([base] + others).compactMap { image -> CGContext? in
+            let context = canvas(width, height)
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return context
+        }
+        guard layers.count == others.count + 1, !others.isEmpty,
+              let out = layers[0].data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        let row = layers[0].bytesPerRow
+        // Ordered dithering: the classic way to fade between colours using whole pixels only.
+        let dither = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+        for y in 0..<height {
+            for x in 0..<width {
+                let depth = min(x, y, width - 1 - x, height - 1 - y)
+                let i = y * row + x * 4
+                // Leave the dark outline and the empty corners alone.
+                guard depth < 11, out[i + 3] > 0, !(out[i] < 190 && out[i + 1] < 120) else { continue }
+                let threshold = (Double(dither[y % 4][x % 4]) + 0.5) / 16
+                // Past the rim the colour thins out into the pink middle.
+                if depth >= 6 && threshold > Double(11 - depth) / 8 { continue }
+                let band = Int(Double(x + y) / 26 + threshold) % layers.count
+                if let source = layers[band].data?.assumingMemoryBound(to: UInt8.self) {
+                    for channel in 0..<3 { out[i + channel] = source[i + channel] }
+                }
+                // Narrow slanted highlights, like light catching foil.
+                let glint = (x - y + 4 * height) % 46
+                if depth < 6 && (glint < 2 || glint == 4) {
+                    for channel in 0..<3 { out[i + channel] = UInt8((Int(out[i + channel]) + 3 * 255) / 4) }
+                }
+            }
+        }
+        return layers[0].makeImage()
     }
 
     private struct Font: Decodable {
@@ -271,16 +335,16 @@ struct Twinkle: View {
     }
 }
 
-/// Hearts and sparkles that fly out once and fade.
+/// Sparkles that fly out once and fade.
 struct SparkleBurst: View {
     @State private var flown = false
 
     var body: some View {
         ZStack {
-            piece("Mini_Heart_Pink", x: -4, y: -34)
+            piece("Tiny_Sparkle_Pink", x: -4, y: -34)
             piece("Tiny_Sparkle_Pink", x: -28, y: -20)
             piece("Sparkle_Yellow_Twinkle_02", x: 22, y: -24)
-            piece("Mini_Heart_Pink", x: 26, y: 6)
+            piece("Tiny_Sparkle_Pink", x: 26, y: 6)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -300,11 +364,15 @@ struct Mascot: View {
     @State private var happy = false
     @State private var cheers = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("breathing") private var breathing = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.15)) { timeline in
             let blinking = !reduceMotion && Int(timeline.date.timeIntervalSinceReferenceDate / 0.15) % 24 == 0
+            // Up and down by one art pixel, a little quicker than the window so the two don't move as one.
+            let lifted = breathing && !reduceMotion && Int(timeline.date.timeIntervalSinceReferenceDate / 0.45) % 2 == 1
             Pixels("Face_Cat_White_" + (happy ? "Happy" : blinking ? "Blink" : "Normal"))
+                .offset(y: lifted ? -Art.scale : 0)
         }
         .frame(width: 36, height: 36)
         .accessibilityHidden(true)

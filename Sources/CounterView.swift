@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// The button noise: one of the sounds that comes with macOS.
+enum ClickSound {
+    private static let sound = NSSound(named: "Frog")
+
+    static func play() {
+        guard UserDefaults.standard.object(forKey: "sound") as? Bool ?? true else { return }
+        // Cut off the last one, so quick presses each get their own.
+        sound?.stop()
+        sound?.play()
+    }
+}
+
 /// Row and stitch counts, saved as soon as they change.
 final class Counts: ObservableObject {
     private let defaults = UserDefaults.standard
@@ -23,8 +35,16 @@ final class Counts: ObservableObject {
         stitches = defaults.integer(forKey: "stitches")
     }
 
-    func addRows(_ amount: Int) { rows = clamped(rows + amount) }
-    func addStitches(_ amount: Int) { stitches = clamped(stitches + amount) }
+    func addRows(_ amount: Int) { change(\.rows, by: amount) }
+    func addStitches(_ amount: Int) { change(\.stitches, by: amount) }
+
+    /// Buttons and arrow keys both come through here, so both make the sound.
+    private func change(_ count: ReferenceWritableKeyPath<Counts, Int>, by amount: Int) {
+        let new = clamped(self[keyPath: count] + amount)
+        guard new != self[keyPath: count] else { return }
+        self[keyPath: count] = new
+        ClickSound.play()
+    }
 
     private func clamped(_ value: Int) -> Int { min(9999, max(0, value)) }
 
@@ -160,14 +180,15 @@ struct CounterView: View {
     @State private var confirmingReset = false
     @AppStorage("sparkles") private var sparkles = true
     @AppStorage("breathing") private var breathing = true
+    @AppStorage("sound") private var sound = true
 
     var body: some View {
         VStack(spacing: 7) {
             HStack(spacing: 6) {
                 Mascot(rows: counts.rows)
                 VStack(alignment: .leading, spacing: 3) {
-                    PixelText(text: "CROCHET", scale: Art.scale, color: Palette.rose)
-                    PixelText(text: "COUNTER!", scale: Art.scale, color: Palette.rose)
+                    Pixels(Art.rimmedWord("CROCHET"), scale: 2)
+                    Pixels(Art.rimmedWord("COUNTER!"), scale: 2)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Crochet Counter!")
@@ -188,13 +209,17 @@ struct CounterView: View {
                            step: counts.stitchStep)
             }
             if showingSettings {
-                Button { showingSettings = false } label: { EmptyView() }
+                Button {
+                    ClickSound.play()
+                    showingSettings = false
+                } label: { EmptyView() }
                     .buttonStyle(SpriteButtonStyle.word("Back"))
                     .accessibilityLabel("Back")
             } else {
                 HStack(spacing: 4) {
                     resetButton
                     Button {
+                        ClickSound.play()
                         confirmingReset = false
                         showingSettings = true
                     } label: { EmptyView() }
@@ -207,7 +232,10 @@ struct CounterView: View {
         .frame(width: 210, height: 216, alignment: .top)
         .background { windowFrame }
         .overlay(alignment: .topTrailing) {
-            Button(action: close) { EmptyView() }
+            Button {
+                ClickSound.play()
+                close()
+            } label: { EmptyView() }
                 .buttonStyle(SpriteButtonStyle.icon("Close", scale: 1))
                 .accessibilityLabel("Hide counter")
                 .padding(.top, 14)
@@ -233,18 +261,21 @@ struct CounterView: View {
 
     /// Takes the place of the two counters, at the same size.
     private var settings: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 3) {
             PixelText(text: "SETTINGS", color: Palette.rose)
             HStack(spacing: 10) {
                 option("SPARKLES", isOn: $sparkles)
                 option("BREATHING", isOn: $breathing)
             }
+            option("SOUND", isOn: $sound)
             PixelText(text: "STITCHES PER +", color: Palette.rose)
-                .padding(.top, 3)
             HStack(spacing: 4) {
                 ForEach(Counts.stitchSteps, id: \.self) { step in
                     let chosen = counts.stitchStep == step
-                    Button { counts.stitchStep = step } label: { PixelText(text: String(step)) }
+                    Button {
+                        counts.stitchStep = step
+                        ClickSound.play()
+                    } label: { PixelText(text: String(step)) }
                         .buttonStyle(SpriteButtonStyle.blank(chosen ? "Lavender" : "Pink", width: 22))
                         .accessibilityLabel("\(step) stitches per press")
                         .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -259,7 +290,11 @@ struct CounterView: View {
     }
 
     private func option(_ title: String, isOn: Binding<Bool>) -> some View {
-        Button { isOn.wrappedValue.toggle() } label: {
+        Button {
+            isOn.wrappedValue.toggle()
+            // After the change, so switching sound on can be heard.
+            ClickSound.play()
+        } label: {
             HStack(spacing: 4) {
                 Pixels(isOn.wrappedValue ? "Checkbox_Pink_Heart" : "Checkbox_Pink_Off")
                 PixelText(text: title)
@@ -284,6 +319,7 @@ struct CounterView: View {
 
     /// Takes two clicks, so a stray one can't wipe a project.
     private func reset() {
+        ClickSound.play()
         if confirmingReset {
             counts.reset()
             confirmingReset = false

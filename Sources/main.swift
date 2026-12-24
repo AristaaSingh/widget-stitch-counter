@@ -90,12 +90,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    @objc private func toggleSound() {
+        let on = UserDefaults.standard.object(forKey: "sound") as? Bool ?? true
+        UserDefaults.standard.set(!on, forKey: "sound")
+    }
+
     private func showMenu() {
         let menu = NSMenu()
         let toggle = NSMenuItem(title: panel.isVisible ? "Hide counter" : "Show counter",
                                 action: #selector(togglePanel), keyEquivalent: "")
         toggle.target = self
         menu.addItem(toggle)
+        let sound = NSMenuItem(title: "Sound", action: #selector(toggleSound), keyEquivalent: "")
+        sound.target = self
+        sound.state = UserDefaults.standard.object(forKey: "sound") as? Bool ?? true ? .on : .off
+        menu.addItem(sound)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 

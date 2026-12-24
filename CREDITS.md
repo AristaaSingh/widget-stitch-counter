@@ -11,17 +11,17 @@ Only the files the app uses are included, unmodified, in `Art Assets/`:
 
 | Used for | Files |
 |---|---|
-| Window panel | `Frame_Sticker_Pink_Source_9Slice.png` |
+| Window panel | `Frame_Sticker_{Pink,Lavender,Sky,Mint}_Source_9Slice.png` |
 | Counter boxes | `Input_Field_Pink_Focused.png` |
 | Close button | `IconButton_Close_Pink_*.png` |
 | Settings and back buttons | `Button_Settings_Pink_*.png`, `Button_Back_Pink_*.png` |
 | Settings checkboxes | `Checkbox_Pink_Off.png`, `Checkbox_Pink_Heart.png` |
 | `+`, `-` and reset buttons | `Button_Blank_Pink_*.png`, `Button_Blank_Lavender_*.png` |
 | Cat mascot | `Face_Cat_White_Normal.png`, `_Blink.png`, `_Happy.png` |
-| Twinkles and click burst | `Sparkle_Pink_Twinkle_*.png`, `Sparkle_Yellow_Twinkle_*.png`, `Mini_Heart_Pink.png`, `Tiny_Sparkle_Pink.png` |
+| Twinkles and click burst | `Sparkle_Pink_Twinkle_*.png`, `Sparkle_Yellow_Twinkle_*.png`, `Tiny_Sparkle_Pink.png` |
 | Lettering and numbers | `KawaiiFont_5x7_white.png`, `KawaiiFont_5x7.json` |
 
-The app enlarges these, tiles the frame, counter boxes and reset button to size, tints the font, and draws the frame's own hearts and stars a little larger.
+The app enlarges these, tiles the frame, counter boxes and reset button to size, tints the font, and draws the frame's own hearts and stars a little larger. The holographic rim is an effect made in code: it blends the four frame colours in a dithered pattern and adds highlights.
 
 ## Menu bar icon
 
@@ -30,6 +30,10 @@ The app enlarges these, tiles the frame, counter boxes and reset button to size,
 - **Creator:** not yet recorded
 - **Source link:** not yet recorded
 - **Licence:** not yet recorded
+
+## Sound
+
+The "Frog" sound that comes with macOS, played from the system. No sound file is included in this project.
 
 ## Code
 
