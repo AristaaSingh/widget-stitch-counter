@@ -2,20 +2,22 @@ import SwiftUI
 import AppKit
 
 enum Palette {
-    static let ink = Color(red: 0.15, green: 0.13, blue: 0.36)
-    static let purple = Color(red: 0.33, green: 0.29, blue: 0.72)
-    static let yarn = Color(red: 0.50, green: 0.47, blue: 0.87)
-    static let lilac = Color(red: 0.81, green: 0.80, blue: 0.96)
-    static let cream = Color(red: 0.93, green: 0.93, blue: 1.0)
-    static let pink = Color(red: 0.93, green: 0.58, blue: 0.69)
+    static let ink = Color(red: 0.36, green: 0.10, blue: 0.27)
+    static let rose = Color(red: 0.80, green: 0.27, blue: 0.51)
+    static let yarn = Color(red: 0.96, green: 0.55, blue: 0.72)
+    static let blush = Color(red: 0.99, green: 0.81, blue: 0.88)
+    static let cream = Color(red: 1.0, green: 0.94, blue: 0.97)
+    static let cheek = Color(red: 0.91, green: 0.36, blue: 0.55)
+    static let gold = Color(red: 0.96, green: 0.70, blue: 0.26)
+    static let lavender = Color(red: 0.72, green: 0.60, blue: 0.92)
 }
 
 /// Sprites are rows of characters: each character is one pixel, "." is empty.
 enum Sprites {
     static let yarnCat = [
-        "...y........y.....",
-        "...yy......yy.....",
-        "...yyyyyyyyyy.....",
+        "...y.....bb...bb..",
+        "...yy....bbblbbb..",
+        "...yyyyyybbyyybb..",
         "..yylllyyyyyyy....",
         ".yylyyyyylllyyy...",
         ".ylyyyyyyyyyyly...",
@@ -46,8 +48,30 @@ enum Sprites {
         "....#####.###",
     ]
 
+    static let sparkle = [
+        "..#..",
+        "..#..",
+        "##.##",
+        "..#..",
+        "..#..",
+    ]
+
+    static let twinkle = [
+        ".#.",
+        "#.#",
+        ".#.",
+    ]
+
+    static let heart = [
+        ".#.#.",
+        "#####",
+        "#####",
+        ".###.",
+        "..#..",
+    ]
+
     static let colors: [Character: Color] = [
-        "y": Palette.yarn, "l": Palette.lilac, "k": Palette.ink, "p": Palette.pink,
+        "y": Palette.yarn, "l": Palette.blush, "k": Palette.ink, "p": Palette.cheek, "b": Palette.rose,
     ]
 
     static let font: [Character: [String]] = [
@@ -115,6 +139,48 @@ struct PixelText: View {
     }
 }
 
+/// A sparkle that swaps between big and small, like a two-frame game sprite.
+struct Twinkle: View {
+    var color: Color = Palette.gold
+    var pixel: CGFloat = 2
+    /// Sparkles with different phases don't blink together.
+    var phase = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.6)) { timeline in
+            let frame = reduceMotion ? 0 : (Int(timeline.date.timeIntervalSinceReferenceDate / 0.6) + phase) % 3
+            Sprite(rows: frame == 2 ? Sprites.twinkle : Sprites.sparkle, pixel: pixel, tint: color)
+                .frame(width: 5 * pixel, height: 5 * pixel)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Hearts and sparkles that fly out once and fade.
+struct SparkleBurst: View {
+    @State private var flown = false
+
+    var body: some View {
+        ZStack {
+            piece(Sprites.heart, Palette.cheek, x: -4, y: -34)
+            piece(Sprites.sparkle, Palette.gold, x: -28, y: -20)
+            piece(Sprites.sparkle, Palette.lavender, x: 22, y: -24)
+            piece(Sprites.twinkle, Palette.rose, x: 26, y: 6)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear { withAnimation(.easeOut(duration: 0.55)) { flown = true } }
+    }
+
+    private func piece(_ rows: [String], _ color: Color, x: CGFloat, y: CGFloat) -> some View {
+        Sprite(rows: rows, pixel: 2, tint: color)
+            .offset(x: flown ? x : 0, y: flown ? y : 0)
+            .opacity(flown ? 0 : 1)
+    }
+}
+
 /// A rectangle with its corner pixels notched out.
 struct PixelBox: Shape {
     var notch: CGFloat = 4
@@ -128,7 +194,7 @@ struct PixelBox: Shape {
 }
 
 extension View {
-    func pixelFrame(fill: Color, border: Color = Palette.purple, width: CGFloat = 3) -> some View {
+    func pixelFrame(fill: Color, border: Color = Palette.rose, width: CGFloat = 3) -> some View {
         background {
             ZStack {
                 PixelBox().fill(border)

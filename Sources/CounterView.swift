@@ -33,17 +33,32 @@ struct CounterRow: View {
     let title: String
     let name: String
     @Binding var value: Int
+    @State private var bursts = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack {
+        HStack(spacing: 0) {
             button("-", label: "Remove a \(name)", fill: .white) { value = max(0, value - 1) }
-            Spacer()
+            Spacer(minLength: 0)
             VStack(spacing: 6) {
-                PixelText(text: title, pixel: 2, color: Palette.purple)
+                HStack(spacing: 4) {
+                    Sprite(rows: Sprites.heart, pixel: 1, tint: Palette.yarn)
+                    PixelText(text: title, pixel: 2, color: Palette.rose)
+                    Sprite(rows: Sprites.heart, pixel: 1, tint: Palette.yarn)
+                }
+                .fixedSize()
                 PixelText(text: String(value), pixel: value > 999 ? 4 : 5)
             }
-            Spacer()
-            button("+", label: "Add a \(name)", fill: Palette.lilac) { value = min(9999, value + 1) }
+            Spacer(minLength: 0)
+            button("+", label: "Add a \(name)", fill: Palette.blush) {
+                value = min(9999, value + 1)
+                bursts += 1
+            }
+            .overlay {
+                if bursts > 0 && !reduceMotion {
+                    SparkleBurst().id(bursts)
+                }
+            }
         }
         .padding(10)
         .pixelFrame(fill: .white)
@@ -69,6 +84,12 @@ struct CounterView: View {
                 Sprite(rows: Sprites.yarnCat, pixel: 4)
                     .frame(maxWidth: .infinity)
                     .accessibilityHidden(true)
+                    .overlay {
+                        Twinkle(pixel: 3).offset(x: -54, y: -14)
+                        Twinkle(color: Palette.lavender, phase: 1).offset(x: -66, y: 16)
+                        Twinkle(color: Palette.yarn, phase: 2).offset(x: 48, y: -18)
+                        Twinkle(pixel: 3, phase: 1).offset(x: 62, y: 12)
+                    }
                 Button(action: close) {
                     PixelText(text: "x", pixel: 2).frame(width: 22, height: 22)
                 }
@@ -77,12 +98,16 @@ struct CounterView: View {
             }
             CounterRow(title: "ROWS", name: "row", value: $counts.rows)
             CounterRow(title: "STITCHES", name: "stitch", value: $counts.stitches)
-            Button(action: reset) {
-                PixelText(text: confirmingReset ? "SURE?" : "RESET", pixel: 2)
-                    .frame(width: 80, height: 24)
+            HStack(spacing: 14) {
+                Twinkle(color: Palette.lavender, phase: 2)
+                Button(action: reset) {
+                    PixelText(text: confirmingReset ? "SURE?" : "RESET", pixel: 2)
+                        .frame(width: 80, height: 24)
+                }
+                .buttonStyle(PixelButtonStyle(fill: confirmingReset ? Palette.yarn : .white))
+                .accessibilityLabel(confirmingReset ? "Confirm reset" : "Reset both counts")
+                Twinkle()
             }
-            .buttonStyle(PixelButtonStyle(fill: confirmingReset ? Palette.pink : .white))
-            .accessibilityLabel(confirmingReset ? "Confirm reset" : "Reset both counts")
         }
         .padding(16)
         .frame(width: 220)
