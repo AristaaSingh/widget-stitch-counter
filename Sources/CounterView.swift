@@ -23,17 +23,78 @@ final class Counts: ObservableObject {
     }
 }
 
-struct PixelButtonStyle: ButtonStyle {
-    var fill: Color = .white
+/// Swaps between the pack's normal, hover and pressed pictures.
+struct SpriteButtonStyle: ButtonStyle {
+    /// Looks up the picture for "Normal", "Hover" or "Pressed".
+    let picture: (String) -> CGImage?
+    var scale: CGFloat = Art.scale
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .pixelFrame(fill: configuration.isPressed ? Palette.yarn : fill)
-            .offset(y: configuration.isPressed ? 2 : 0)
-            .contentShape(Rectangle())
+        SpriteButton(configuration: configuration, picture: picture, scale: scale)
+    }
+
+    private struct SpriteButton: View {
+        let configuration: Configuration
+        let picture: (String) -> CGImage?
+        let scale: CGFloat
+        @State private var hovering = false
+
+        var body: some View {
+            Pixels(picture(configuration.isPressed ? "Pressed" : hovering ? "Hover" : "Normal"), scale: scale)
+                // The words sink with the button face, two art pixels.
+                .overlay { configuration.label.offset(y: configuration.isPressed ? 2 * scale : 0) }
+                .contentShape(Rectangle())
+                .overlay { HoverSensor(hovering: $hovering) }
+        }
     }
 }
 
+/// Reports the pointer being over a view, even while another app is in front.
+struct HoverSensor: NSViewRepresentable {
+    @Binding var hovering: Bool
+
+    final class Sensor: NSView {
+        var changed: (Bool) -> Void = { _ in }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            trackingAreas.forEach(removeTrackingArea)
+            addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways],
+                                           owner: self))
+        }
+
+        override func mouseEntered(with event: NSEvent) { changed(true) }
+        override func mouseExited(with event: NSEvent) { changed(false) }
+        // Clicks go through to the button underneath.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> Sensor { Sensor() }
+
+    func updateNSView(_ view: Sensor, context: Context) {
+        view.changed = { hovering = $0 }
+    }
+}
+
+extension SpriteButtonStyle {
+    /// The pack's blank button stretched to a width in art pixels.
+    static func blank(_ color: String, width: Int) -> SpriteButtonStyle {
+        SpriteButtonStyle { state in
+            Art.frame("Button_Blank_\(color)_\(state)", width: width, height: 17, left: 10, top: 0, right: 10, bottom: 0)
+        }
+    }
+
+    /// A button with its word already drawn on it.
+    static func word(_ word: String) -> SpriteButtonStyle {
+        SpriteButtonStyle { Art.image("Button_\(word)_Pink_\($0)") }
+    }
+
+    static func icon(_ icon: String, scale: CGFloat = Art.scale) -> SpriteButtonStyle {
+        SpriteButtonStyle(picture: { Art.image("IconButton_\(icon)_Pink_\($0)") }, scale: scale)
+    }
+}
+
+/// One counter as a wide bar: - on the left, its name and number, + on the right.
 struct CounterRow: View {
     let title: String
     let name: String
@@ -41,85 +102,138 @@ struct CounterRow: View {
     let add: (Int) -> Void
     @State private var bursts = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("sparkles") private var sparkles = true
 
     var body: some View {
         HStack(spacing: 0) {
-            button("-", label: "Remove a \(name)", fill: .white) { add(-1) }
+            button("-", color: "Pink", label: "Remove a \(name)") { add(-1) }
             Spacer(minLength: 0)
-            VStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    Sprite(rows: Sprites.heart, pixel: 1, tint: Palette.yarn)
-                    PixelText(text: title, pixel: 2, color: Palette.rose)
-                    Sprite(rows: Sprites.heart, pixel: 1, tint: Palette.yarn)
-                }
-                .fixedSize()
-                PixelText(text: String(value), pixel: value > 999 ? 4 : 5)
+            VStack(spacing: 3) {
+                PixelText(text: title, color: Palette.rose)
+                PixelText(text: String(value), scale: 2, bold: false)
             }
             Spacer(minLength: 0)
-            button("+", label: "Add a \(name)", fill: Palette.blush) { add(1) }
-            .overlay {
-                if bursts > 0 && !reduceMotion {
-                    SparkleBurst().id(bursts)
+            button("+", color: "Lavender", label: "Add a \(name)") { add(1) }
+                .overlay {
+                    if bursts > 0 && sparkles && !reduceMotion {
+                        SparkleBurst().id(bursts)
+                    }
                 }
-            }
         }
-        .padding(10)
-        .pixelFrame(fill: .white)
+        .padding(.horizontal, 9)
+        .frame(width: 180, height: 51)
+        .background {
+            Pixels(Art.frame("Input_Field_Pink_Focused", width: 120, height: 34,
+                             left: 6, top: 6, right: 6, bottom: 6))
+        }
         // Watching the number means clicks and arrow keys both get sparkles.
         .onChange(of: value) { old, new in
             if new > old { bursts += 1 }
         }
     }
 
-    private func button(_ symbol: String, label: String, fill: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            PixelText(text: symbol, pixel: 3).frame(width: 40, height: 40)
-        }
-        .buttonStyle(PixelButtonStyle(fill: fill))
-        .accessibilityLabel(label)
+    private func button(_ symbol: String, color: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { PixelText(text: symbol, scale: 2) }
+            .buttonStyle(SpriteButtonStyle.blank(color, width: 22))
+            .accessibilityLabel(label)
     }
 }
 
 struct CounterView: View {
     @ObservedObject var counts: Counts
     let close: () -> Void
+    @State var showingSettings = false
     @State private var confirmingReset = false
+    @AppStorage("sparkles") private var sparkles = true
+    @AppStorage("breathing") private var breathing = true
 
     var body: some View {
-        VStack(spacing: 10) {
-            ZStack(alignment: .topTrailing) {
-                Sprite(rows: Sprites.yarnCat, pixel: 4)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityHidden(true)
-                    .overlay {
-                        Twinkle(pixel: 3).offset(x: -54, y: -14)
-                        Twinkle(color: Palette.lavender, phase: 1).offset(x: -66, y: 16)
-                        Twinkle(color: Palette.yarn, phase: 2).offset(x: 48, y: -18)
-                        Twinkle(pixel: 3, phase: 1).offset(x: 62, y: 12)
-                    }
-                Button(action: close) {
-                    PixelText(text: "x", pixel: 2).frame(width: 22, height: 22)
+        VStack(spacing: 7) {
+            HStack(spacing: 6) {
+                Mascot(rows: counts.rows)
+                VStack(alignment: .leading, spacing: 3) {
+                    PixelText(text: "CROCHET", scale: Art.scale, color: Palette.rose)
+                    PixelText(text: "COUNTER!", scale: Art.scale, color: Palette.rose)
                 }
-                .buttonStyle(PixelButtonStyle())
-                .accessibilityLabel("Hide counter")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Crochet Counter!")
+                .accessibilityAddTraits(.isHeader)
             }
-            CounterRow(title: "ROWS", name: "row", value: counts.rows, add: counts.addRows)
-            CounterRow(title: "STITCHES", name: "stitch", value: counts.stitches, add: counts.addStitches)
-            HStack(spacing: 14) {
-                Twinkle(color: Palette.lavender, phase: 2)
-                Button(action: reset) {
-                    PixelText(text: confirmingReset ? "SURE?" : "RESET", pixel: 2)
-                        .frame(width: 80, height: 24)
-                }
-                .buttonStyle(PixelButtonStyle(fill: confirmingReset ? Palette.yarn : .white))
-                .accessibilityLabel(confirmingReset ? "Confirm reset" : "Reset both counts")
-                Twinkle()
+            .padding(.trailing, 12)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                Twinkle(color: "Yellow", scale: 1).offset(x: -68, y: 2)
+                Twinkle(scale: 1, phase: 3).offset(x: -76, y: 16)
+                Twinkle(color: "Yellow", scale: 1, phase: 5).offset(x: 70, y: 14)
+            }
+            if showingSettings {
+                settings
+            } else {
+                CounterRow(title: "ROWS", name: "row", value: counts.rows, add: counts.addRows)
+                CounterRow(title: "STITCHES", name: "stitch", value: counts.stitches, add: counts.addStitches)
+            }
+            HStack(spacing: 4) {
+                resetButton
+                Button { showingSettings.toggle() } label: { EmptyView() }
+                    .buttonStyle(SpriteButtonStyle.word("Settings"))
+                    .accessibilityLabel(showingSettings ? "Close settings" : "Settings")
             }
         }
-        .padding(16)
-        .frame(width: 220)
-        .pixelFrame(fill: Palette.cream, width: 4)
+        .padding(.top, 14)
+        .frame(width: 210, height: 216, alignment: .top)
+        .background {
+            Pixels(Art.frame("Frame_Sticker_Pink_Source_9Slice", width: 140, height: 144,
+                             left: 12, top: 12, right: 12, bottom: 12))
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(action: close) { EmptyView() }
+                .buttonStyle(SpriteButtonStyle.icon("Close", scale: 1))
+                .accessibilityLabel("Hide counter")
+                .padding(.top, 14)
+                .padding(.trailing, 14)
+        }
         .gesture(WindowDragGesture())
+        .modifier(Breathe())
+    }
+
+    /// Takes the place of the two counters, at the same size.
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PixelText(text: "SETTINGS", color: Palette.rose)
+                .frame(maxWidth: .infinity)
+            option("SPARKLES", isOn: $sparkles)
+            option("BREATHING", isOn: $breathing)
+        }
+        .padding(.horizontal, 24)
+        .frame(width: 180, height: 109)
+        .background {
+            Pixels(Art.frame("Input_Field_Pink_Focused", width: 120, height: 73,
+                             left: 6, top: 6, right: 6, bottom: 6))
+        }
+    }
+
+    private func option(_ title: String, isOn: Binding<Bool>) -> some View {
+        Button { isOn.wrappedValue.toggle() } label: {
+            HStack(spacing: 8) {
+                Pixels(isOn.wrappedValue ? "Checkbox_Pink_Heart" : "Checkbox_Pink_Off")
+                PixelText(text: title)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title.capitalized)
+        .accessibilityValue(isOn.wrappedValue ? "On" : "Off")
+    }
+
+    private var resetButton: some View {
+        Button(action: reset) {
+            Pixels(Art.rimmedWord(confirmingReset ? "SURE?" : "RESET"))
+                // The pack sets its words one art pixel above centre.
+                .offset(y: -Art.scale)
+        }
+        // 61 art pixels is the width of the pack's Settings button.
+        .buttonStyle(SpriteButtonStyle.blank(confirmingReset ? "Lavender" : "Pink", width: 61))
+        .accessibilityLabel(confirmingReset ? "Confirm reset" : "Reset both counts")
     }
 
     /// Takes two clicks, so a stray one can't wipe a project.

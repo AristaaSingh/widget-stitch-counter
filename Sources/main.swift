@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let button = statusItem.button!
-        button.image = menuBarImage()
+        button.image = Art.menuBarImage
         button.toolTip = "Stitch counter (right-click for menu)"
         button.setAccessibilityLabel("Stitch counter")
         button.target = self
@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Opening the app again from Finder brings the counter back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        panel.makeKeyAndOrderFront(nil)
+        showPanel()
         return false
     }
 
@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.counts = counts
         panel.isOpaque = false
         panel.backgroundColor = .clear
+        panel.hasShadow = false
         panel.level = .floating
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -51,7 +52,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !panel.setFrameUsingName("counter"), let screen = NSScreen.main?.visibleFrame {
             panel.setFrameTopLeftPoint(NSPoint(x: screen.maxX - panel.frame.width - 24, y: screen.maxY - 24))
         }
+        // A remembered position may carry an older window size, so keep the corner and resize.
+        let corner = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
+        panel.setContentSize(view.fittingSize)
+        panel.setFrameTopLeftPoint(corner)
         panel.setFrameAutosaveName("counter")
+        keepOnScreen()
+    }
+
+    /// Pulls the counter back if a bigger design or a smaller display has left part of it off the edge.
+    private func keepOnScreen() {
+        guard let area = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
+        var origin = panel.frame.origin
+        origin.x = max(area.minX, min(origin.x, area.maxX - panel.frame.width))
+        origin.y = max(area.minY, min(origin.y, area.maxY - panel.frame.height))
+        panel.setFrameOrigin(origin)
+    }
+
+    private func showPanel() {
+        keepOnScreen()
+        panel.makeKeyAndOrderFront(nil)
     }
 
     @objc private func statusItemClicked() {
@@ -66,7 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if panel.isVisible {
             panel.orderOut(nil)
         } else {
-            panel.makeKeyAndOrderFront(nil)
+            showPanel()
         }
     }
 
@@ -91,9 +111,18 @@ let app = NSApplication.shared
 // `--snapshot <file.png>` draws the counter to an image and exits, for checking the design.
 if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--snapshot" {
     MainActor.assumeIsolated {
-        let renderer = ImageRenderer(content: CounterView(counts: Counts(), close: {}))
-        renderer.scale = 2
-        let data = NSBitmapImageRep(cgImage: renderer.cgImage!).representation(using: .png, properties: [:])!
+        // Drawn through a real view, so AppKit pieces such as the hover detectors come out right.
+        let view = NSHostingView(rootView: CounterView(counts: Counts(), close: {}))
+        view.frame.size = view.fittingSize
+        view.layoutSubtreeIfNeeded()
+        // Twice as many pixels as points, like a Retina screen.
+        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width) * 2,
+                                      pixelsHigh: Int(view.bounds.height) * 2, bitsPerSample: 8,
+                                      samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        bitmap.size = view.bounds.size
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let data = bitmap.representation(using: .png, properties: [:])!
         try! data.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
     }
     exit(0)

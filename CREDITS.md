@@ -1,29 +1,33 @@
 # Asset credits
 
-**Stitch Counter uses no third-party assets.** There are no downloaded images, icons, fonts, sounds or code libraries.
+## Artwork and font
 
-All artwork was created for this project by Claude (Anthropic's AI model, via Claude Code), under the direction of Aristaa Singh. It is stored as code rather than as image files.
+**[Kawaii Pixel GUI Pack - Elements & Frames](https://riclmbr.itch.io/kawaii-pixel-gui-pack-elements-frames-642-cute-pastel-ui-elements)** by **Riclmbr**
 
-## Artwork
+- **Licence:** CC0 1.0 (public domain dedication). Free for personal and commercial use, no credit required. The pack itself may not be resold or redistributed as an asset pack. The licence text is in [Art Assets/LICENSE.txt](Art%20Assets/LICENSE.txt).
+- **AI disclosure:** the creator's page states "No generative AI was used".
 
-| Asset | What it is | Where it lives |
-|---|---|---|
-| Yarn ball kitty with bow | Pixel sprite | `Sprites.yarnCat` in [Sources/PixelArt.swift](Sources/PixelArt.swift) |
-| Menu bar yarn ball | Pixel sprite | `Sprites.menuYarn`, same file |
-| Sparkles and heart | Pixel sprites | `Sprites.sparkle`, `Sprites.twinkle`, `Sprites.heart`, same file |
-| Pixel lettering and digits | Hand-defined bitmap characters, not a font file | `Sprites.font`, same file |
-| Colour palette | Custom pinks, plum, gold and lavender | `Palette`, same file |
-| Pixel frames and buttons | Drawn shapes | `PixelBox` in `Sources/PixelArt.swift`, `PixelButtonStyle` in [Sources/CounterView.swift](Sources/CounterView.swift) |
-| Twinkle and burst animations | Code | `Twinkle` and `SparkleBurst` in `Sources/PixelArt.swift` |
+Only the files the app uses are included, unmodified, in `Art Assets/`:
 
-## Frameworks
+| Used for | Files |
+|---|---|
+| Window panel | `Frame_Sticker_Pink_Source_9Slice.png` |
+| Counter boxes | `Input_Field_Pink_Focused.png` |
+| Close button | `IconButton_Close_Pink_*.png` |
+| Settings button | `Button_Settings_Pink_*.png` |
+| Settings checkboxes | `Checkbox_Pink_Off.png`, `Checkbox_Pink_Heart.png` |
+| `+`, `-` and reset buttons | `Button_Blank_Pink_*.png`, `Button_Blank_Lavender_*.png` |
+| Cat mascot | `Face_Cat_White_Normal.png`, `_Blink.png`, `_Happy.png` |
+| Menu bar icon | `Cat_Face.png` |
+| Twinkles and click burst | `Sparkle_Pink_Twinkle_*.png`, `Sparkle_Yellow_Twinkle_*.png`, `Mini_Heart_Pink.png`, `Tiny_Sparkle_Pink.png` |
+| Lettering and numbers | `KawaiiFont_5x7_white.png`, `KawaiiFont_5x7.json` |
 
-SwiftUI and AppKit, which are part of macOS and Apple's developer tools.
+The app enlarges these, tiles the frame, counter boxes and reset button to size, and tints the font.
 
-## Looked at but not used
+## Code
 
-During early design research we looked at Lucide Lab, Pixabay, Icons8 and itch.io as possible art sources. Nothing from them is included in the app.
+The app's code, including how the artwork is arranged and animated, was written by Claude (Anthropic's AI model, via Claude Code) under the direction of Aristaa Singh. It uses SwiftUI and AppKit, which are part of macOS.
 
 ## Adding assets later
 
-If you add anything you didn't make, record its name, creator, source link, licence and any required credit line here.
+Record the name, creator, source link, licence and any required credit line here.

@@ -16,6 +16,11 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
+		A10000000000000000000010 /* Art Assets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Art Assets";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXGroup section */
@@ -23,6 +28,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000004 /* Sources */,
+				A10000000000000000000010 /* Art Assets */,
 				A10000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -43,6 +49,7 @@
 			buildConfigurationList = A1000000000000000000000B /* Build configuration list for PBXNativeTarget "Stitch Counter" */;
 			buildPhases = (
 				A10000000000000000000007 /* Sources */,
+				A10000000000000000000011 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -50,6 +57,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000004 /* Sources */,
+				A10000000000000000000010 /* Art Assets */,
 			);
 			name = "Stitch Counter";
 			productName = "Stitch Counter";
@@ -83,6 +91,16 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A10000000000000000000011 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000007 /* Sources */ = {
