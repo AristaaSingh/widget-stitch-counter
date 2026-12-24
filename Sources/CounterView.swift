@@ -12,6 +12,11 @@ final class Counts: ObservableObject {
         stitches = defaults.integer(forKey: "stitches")
     }
 
+    func addRows(_ amount: Int) { rows = clamped(rows + amount) }
+    func addStitches(_ amount: Int) { stitches = clamped(stitches + amount) }
+
+    private func clamped(_ value: Int) -> Int { min(9999, max(0, value)) }
+
     func reset() {
         rows = 0
         stitches = 0
@@ -32,13 +37,14 @@ struct PixelButtonStyle: ButtonStyle {
 struct CounterRow: View {
     let title: String
     let name: String
-    @Binding var value: Int
+    let value: Int
+    let add: (Int) -> Void
     @State private var bursts = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
-            button("-", label: "Remove a \(name)", fill: .white) { value = max(0, value - 1) }
+            button("-", label: "Remove a \(name)", fill: .white) { add(-1) }
             Spacer(minLength: 0)
             VStack(spacing: 6) {
                 HStack(spacing: 4) {
@@ -50,10 +56,7 @@ struct CounterRow: View {
                 PixelText(text: String(value), pixel: value > 999 ? 4 : 5)
             }
             Spacer(minLength: 0)
-            button("+", label: "Add a \(name)", fill: Palette.blush) {
-                value = min(9999, value + 1)
-                bursts += 1
-            }
+            button("+", label: "Add a \(name)", fill: Palette.blush) { add(1) }
             .overlay {
                 if bursts > 0 && !reduceMotion {
                     SparkleBurst().id(bursts)
@@ -62,6 +65,10 @@ struct CounterRow: View {
         }
         .padding(10)
         .pixelFrame(fill: .white)
+        // Watching the number means clicks and arrow keys both get sparkles.
+        .onChange(of: value) { old, new in
+            if new > old { bursts += 1 }
+        }
     }
 
     private func button(_ symbol: String, label: String, fill: Color, action: @escaping () -> Void) -> some View {
@@ -96,8 +103,8 @@ struct CounterView: View {
                 .buttonStyle(PixelButtonStyle())
                 .accessibilityLabel("Hide counter")
             }
-            CounterRow(title: "ROWS", name: "row", value: $counts.rows)
-            CounterRow(title: "STITCHES", name: "stitch", value: $counts.stitches)
+            CounterRow(title: "ROWS", name: "row", value: counts.rows, add: counts.addRows)
+            CounterRow(title: "STITCHES", name: "stitch", value: counts.stitches, add: counts.addStitches)
             HStack(spacing: 14) {
                 Twinkle(color: Palette.lavender, phase: 2)
                 Button(action: reset) {

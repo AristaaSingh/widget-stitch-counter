@@ -9,7 +9,7 @@ final class ClickThroughHostingView<Content: View>: NSHostingView<Content> {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let counts = Counts()
     private var statusItem: NSStatusItem!
-    private var panel: NSPanel!
+    private var panel: CounterPanel!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         makePanel()
@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Opening the app again from Finder brings the counter back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        panel.orderFrontRegardless()
+        panel.makeKeyAndOrderFront(nil)
         return false
     }
 
@@ -36,10 +36,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let view = ClickThroughHostingView(rootView: CounterView(counts: counts) { [weak self] in
             self?.panel.orderOut(nil)
         })
-        panel = NSPanel(contentRect: NSRect(origin: .zero, size: view.fittingSize),
+        panel = CounterPanel(contentRect: NSRect(origin: .zero, size: view.fittingSize),
                         styleMask: [.borderless, .nonactivatingPanel],
                         backing: .buffered, defer: false)
         panel.contentView = view
+        panel.counts = counts
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.level = .floating
@@ -65,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if panel.isVisible {
             panel.orderOut(nil)
         } else {
-            panel.orderFrontRegardless()
+            panel.makeKeyAndOrderFront(nil)
         }
     }
 
