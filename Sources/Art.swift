@@ -246,12 +246,10 @@ enum Art {
     }
 
     static var menuBarImage: NSImage {
-        guard let full = image("menu-bar-icon") else { return NSImage() }
-        // Trim the empty margin so the drawing fills the menu bar.
+        guard let full = image("Face_Cat_White_Normal") else { return NSImage() }
+        // Trim the empty margin, then give each art pixel one point so the edges stay sharp.
         let art = full.cropping(to: visibleBounds(of: full)) ?? full
-        let height: CGFloat = 18
-        let size = NSSize(width: height * CGFloat(art.width) / CGFloat(art.height), height: height)
-        return NSImage(cgImage: art, size: size)
+        return NSImage(cgImage: art, size: NSSize(width: art.width, height: art.height))
     }
 
     /// The smallest rectangle holding every pixel that is more than faintly visible.

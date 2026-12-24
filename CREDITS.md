@@ -18,18 +18,11 @@ Only the files the app uses are included, unmodified, in `Art Assets/`:
 | Settings checkboxes | `Checkbox_Pink_Off.png`, `Checkbox_Pink_Heart.png` |
 | `+`, `-` and reset buttons | `Button_Blank_Pink_*.png`, `Button_Blank_Lavender_*.png` |
 | Cat mascot | `Face_Cat_White_Normal.png`, `_Blink.png`, `_Happy.png` |
+| Menu bar and app icons | `Face_Cat_White_Normal.png` (the app icon in `Assets.xcassets` is this face enlarged on a pink rounded tile) |
 | Twinkles and click burst | `Sparkle_Pink_Twinkle_*.png`, `Sparkle_Yellow_Twinkle_*.png`, `Tiny_Sparkle_Pink.png` |
 | Lettering and numbers | `KawaiiFont_5x7_white.png`, `KawaiiFont_5x7.json` |
 
 The app enlarges these, tiles the frame, counter boxes and reset button to size, tints the font, and draws the frame's own hearts and stars a little larger. The holographic rim is an effect made in code: it blends the four frame colours in a dithered pattern and adds highlights.
-
-## Menu bar icon
-
-`Art Assets/menu-bar-icon.png`, added by Aristaa Singh. It is not part of the pack above.
-
-- **Creator:** not yet recorded
-- **Source link:** not yet recorded
-- **Licence:** not yet recorded
 
 ## Sound
 
