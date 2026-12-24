@@ -17,8 +17,8 @@ final class CounterPanel: NSPanel {
         switch event.specialKey {
         case .upArrow: counts.addRows(1)
         case .downArrow: counts.addRows(-1)
-        case .rightArrow: counts.addStitches(1)
-        case .leftArrow: counts.addStitches(-1)
+        case .rightArrow: counts.pressStitches(1)
+        case .leftArrow: counts.pressStitches(-1)
         default: return false
         }
         return true

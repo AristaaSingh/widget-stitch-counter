@@ -14,15 +14,22 @@ Only the files the app uses are included, unmodified, in `Art Assets/`:
 | Window panel | `Frame_Sticker_Pink_Source_9Slice.png` |
 | Counter boxes | `Input_Field_Pink_Focused.png` |
 | Close button | `IconButton_Close_Pink_*.png` |
-| Settings button | `Button_Settings_Pink_*.png` |
+| Settings and back buttons | `Button_Settings_Pink_*.png`, `Button_Back_Pink_*.png` |
 | Settings checkboxes | `Checkbox_Pink_Off.png`, `Checkbox_Pink_Heart.png` |
 | `+`, `-` and reset buttons | `Button_Blank_Pink_*.png`, `Button_Blank_Lavender_*.png` |
 | Cat mascot | `Face_Cat_White_Normal.png`, `_Blink.png`, `_Happy.png` |
-| Menu bar icon | `Cat_Face.png` |
 | Twinkles and click burst | `Sparkle_Pink_Twinkle_*.png`, `Sparkle_Yellow_Twinkle_*.png`, `Mini_Heart_Pink.png`, `Tiny_Sparkle_Pink.png` |
 | Lettering and numbers | `KawaiiFont_5x7_white.png`, `KawaiiFont_5x7.json` |
 
-The app enlarges these, tiles the frame, counter boxes and reset button to size, and tints the font.
+The app enlarges these, tiles the frame, counter boxes and reset button to size, tints the font, and draws the frame's own hearts and stars a little larger.
+
+## Menu bar icon
+
+`Art Assets/menu-bar-icon.png`, added by Aristaa Singh. It is not part of the pack above.
+
+- **Creator:** not yet recorded
+- **Source link:** not yet recorded
+- **Licence:** not yet recorded
 
 ## Code
 

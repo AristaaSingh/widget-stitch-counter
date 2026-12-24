@@ -7,7 +7,18 @@ final class Counts: ObservableObject {
     @Published var rows: Int { didSet { defaults.set(rows, forKey: "rows") } }
     @Published var stitches: Int { didSet { defaults.set(stitches, forKey: "stitches") } }
 
+    static let stitchSteps = [1, 5, 10, 20]
+
+    /// How many stitches one press of + or the right arrow adds. Taking away is always one at a time.
+    @Published var stitchStep: Int { didSet { defaults.set(stitchStep, forKey: "stitchStep") } }
+
+    /// One press forwards (1) or back (-1).
+    func pressStitches(_ direction: Int) {
+        addStitches(direction > 0 ? stitchStep : -1)
+    }
+
     init() {
+        stitchStep = max(1, defaults.integer(forKey: "stitchStep"))
         rows = defaults.integer(forKey: "rows")
         stitches = defaults.integer(forKey: "stitches")
     }
@@ -100,6 +111,8 @@ struct CounterRow: View {
     let name: String
     let value: Int
     let add: (Int) -> Void
+    /// How much + adds, shown on the button when it is more than one.
+    var step = 1
     @State private var bursts = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("sparkles") private var sparkles = true
@@ -113,7 +126,8 @@ struct CounterRow: View {
                 PixelText(text: String(value), scale: 2, bold: false)
             }
             Spacer(minLength: 0)
-            button("+", color: "Lavender", label: "Add a \(name)") { add(1) }
+            button(step > 1 ? "+\(step)" : "+", color: "Lavender",
+                   label: step > 1 ? "Add \(step) \(name)es" : "Add a \(name)") { add(1) }
                 .overlay {
                     if bursts > 0 && sparkles && !reduceMotion {
                         SparkleBurst().id(bursts)
@@ -133,7 +147,7 @@ struct CounterRow: View {
     }
 
     private func button(_ symbol: String, color: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { PixelText(text: symbol, scale: 2) }
+        Button(action: action) { PixelText(text: symbol, scale: symbol.count > 1 ? Art.scale : 2) }
             .buttonStyle(SpriteButtonStyle.blank(color, width: 22))
             .accessibilityLabel(label)
     }
@@ -170,21 +184,28 @@ struct CounterView: View {
                 settings
             } else {
                 CounterRow(title: "ROWS", name: "row", value: counts.rows, add: counts.addRows)
-                CounterRow(title: "STITCHES", name: "stitch", value: counts.stitches, add: counts.addStitches)
+                CounterRow(title: "STITCHES", name: "stitch", value: counts.stitches, add: counts.pressStitches,
+                           step: counts.stitchStep)
             }
-            HStack(spacing: 4) {
-                resetButton
-                Button { showingSettings.toggle() } label: { EmptyView() }
-                    .buttonStyle(SpriteButtonStyle.word("Settings"))
-                    .accessibilityLabel(showingSettings ? "Close settings" : "Settings")
+            if showingSettings {
+                Button { showingSettings = false } label: { EmptyView() }
+                    .buttonStyle(SpriteButtonStyle.word("Back"))
+                    .accessibilityLabel("Back")
+            } else {
+                HStack(spacing: 4) {
+                    resetButton
+                    Button {
+                        confirmingReset = false
+                        showingSettings = true
+                    } label: { EmptyView() }
+                        .buttonStyle(SpriteButtonStyle.word("Settings"))
+                        .accessibilityLabel("Settings")
+                }
             }
         }
         .padding(.top, 14)
         .frame(width: 210, height: 216, alignment: .top)
-        .background {
-            Pixels(Art.frame("Frame_Sticker_Pink_Source_9Slice", width: 140, height: 144,
-                             left: 12, top: 12, right: 12, bottom: 12))
-        }
+        .background { windowFrame }
         .overlay(alignment: .topTrailing) {
             Button(action: close) { EmptyView() }
                 .buttonStyle(SpriteButtonStyle.icon("Close", scale: 1))
@@ -196,15 +217,40 @@ struct CounterView: View {
         .modifier(Breathe())
     }
 
+    private var windowFrame: some View {
+        let art = Art.stickerFrame(width: 140, height: 144)
+        return ZStack(alignment: .topLeading) {
+            Pixels(art.frame)
+            ForEach(art.stickers.indices, id: \.self) { index in
+                let sticker = art.stickers[index]
+                // A step up from the frame's own scale, so the hearts and stars stand out.
+                Pixels(sticker.image, scale: 2)
+                    .position(x: sticker.center.x * Art.scale, y: sticker.center.y * Art.scale)
+            }
+        }
+        .frame(width: 210, height: 216)
+    }
+
     /// Takes the place of the two counters, at the same size.
     private var settings: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 5) {
             PixelText(text: "SETTINGS", color: Palette.rose)
-                .frame(maxWidth: .infinity)
-            option("SPARKLES", isOn: $sparkles)
-            option("BREATHING", isOn: $breathing)
+            HStack(spacing: 10) {
+                option("SPARKLES", isOn: $sparkles)
+                option("BREATHING", isOn: $breathing)
+            }
+            PixelText(text: "STITCHES PER +", color: Palette.rose)
+                .padding(.top, 3)
+            HStack(spacing: 4) {
+                ForEach(Counts.stitchSteps, id: \.self) { step in
+                    let chosen = counts.stitchStep == step
+                    Button { counts.stitchStep = step } label: { PixelText(text: String(step)) }
+                        .buttonStyle(SpriteButtonStyle.blank(chosen ? "Lavender" : "Pink", width: 22))
+                        .accessibilityLabel("\(step) stitches per press")
+                        .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
         }
-        .padding(.horizontal, 24)
         .frame(width: 180, height: 109)
         .background {
             Pixels(Art.frame("Input_Field_Pink_Focused", width: 120, height: 73,
@@ -214,7 +260,7 @@ struct CounterView: View {
 
     private func option(_ title: String, isOn: Binding<Bool>) -> some View {
         Button { isOn.wrappedValue.toggle() } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 4) {
                 Pixels(isOn.wrappedValue ? "Checkbox_Pink_Heart" : "Checkbox_Pink_Off")
                 PixelText(text: title)
             }
