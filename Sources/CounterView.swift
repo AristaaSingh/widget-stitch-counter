@@ -135,7 +135,7 @@ struct CounterRow: View {
     var step = 1
     @State private var bursts = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("sparkles") private var sparkles = true
+    @AppStorage("animations") private var animations = true
 
     var body: some View {
         HStack(spacing: 0) {
@@ -149,7 +149,7 @@ struct CounterRow: View {
             button(step > 1 ? "+\(step)" : "+", color: "Lavender",
                    label: step > 1 ? "Add \(step) \(name)es" : "Add a \(name)") { add(1) }
                 .overlay {
-                    if bursts > 0 && sparkles && !reduceMotion {
+                    if bursts > 0 && animations && !reduceMotion {
                         SparkleBurst().id(bursts)
                     }
                 }
@@ -178,8 +178,7 @@ struct CounterView: View {
     let close: () -> Void
     @State var showingSettings = false
     @State private var confirmingReset = false
-    @AppStorage("sparkles") private var sparkles = true
-    @AppStorage("breathing") private var breathing = true
+    @AppStorage("animations") private var animations = true
     @AppStorage("sound") private var sound = true
 
     var body: some View {
@@ -261,13 +260,13 @@ struct CounterView: View {
 
     /// Takes the place of the two counters, at the same size.
     private var settings: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 5) {
             PixelText(text: "SETTINGS", color: Palette.rose)
             HStack(spacing: 10) {
-                option("SPARKLES", isOn: $sparkles)
-                option("BREATHING", isOn: $breathing)
+                option("ANIMATIONS", isOn: $animations)
+                option("SOUND", isOn: $sound)
             }
-            option("SOUND", isOn: $sound)
+            .padding(.vertical, 4)
             PixelText(text: "STITCHES PER +", color: Palette.rose)
             HStack(spacing: 4) {
                 ForEach(Counts.stitchSteps, id: \.self) { step in

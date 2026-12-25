@@ -1,6 +1,6 @@
 import AppKit
 
-/// The floating window. Once clicked, it takes arrow keys without pulling the whole app forward.
+/// The floating window. Once clicked, it takes arrow keys and Esc without pulling the whole app forward.
 final class CounterPanel: NSPanel {
     var counts: Counts?
 
@@ -9,6 +9,11 @@ final class CounterPanel: NSPanel {
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, handleArrow(event) { return }
+        // 53 is the Esc key. The menu bar icon brings the counter back.
+        if event.type == .keyDown, event.keyCode == 53 {
+            orderOut(nil)
+            return
+        }
         super.sendEvent(event)
     }
 

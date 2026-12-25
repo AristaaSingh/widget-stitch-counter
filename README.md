@@ -19,6 +19,7 @@ Click the counter (or open it from the menu bar), then:
 |---|---|
 | `↑` / `↓` | Add / remove a row |
 | `→` / `←` | Add stitches (by your step) / remove one |
+| `Esc` | Hide the counter |
 
 ### Window
 - Can floats on top of other windows, including full-screen apps
@@ -57,5 +58,5 @@ Swift, SwiftUI and AppKit, with no third-party code libraries.
 
 See [CREDITS.md](CREDITS.md) for the file-by-file list.
 
-Sparkles, breathing and sound can be turned off in **Settings**. The bob and blinking also stop when macOS **Reduce Motion** is on.
+**Settings** has one switch for all the animations and another for sound. Movement also stops when macOS **Reduce Motion** is on.
 

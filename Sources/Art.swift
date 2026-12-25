@@ -319,7 +319,7 @@ struct Twinkle: View {
     /// Sparkles with different phases don't blink together.
     var phase = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("sparkles") private var sparkles = true
+    @AppStorage("animations") private var animations = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.09)) { timeline in
@@ -327,7 +327,7 @@ struct Twinkle: View {
             Pixels("Sparkle_\(color)_Twinkle_0\(reduceMotion ? 2 : (tick + phase) % 8)", scale: scale)
         }
         .frame(width: 11 * scale, height: 11 * scale)
-        .opacity(sparkles ? 1 : 0)
+        .opacity(animations ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -362,13 +362,13 @@ struct Mascot: View {
     @State private var happy = false
     @State private var cheers = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("breathing") private var breathing = true
+    @AppStorage("animations") private var animations = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.15)) { timeline in
-            let blinking = !reduceMotion && Int(timeline.date.timeIntervalSinceReferenceDate / 0.15) % 24 == 0
+            let blinking = animations && !reduceMotion && Int(timeline.date.timeIntervalSinceReferenceDate / 0.15) % 24 == 0
             // Up and down by one art pixel, a little quicker than the window so the two don't move as one.
-            let lifted = breathing && !reduceMotion && Int(timeline.date.timeIntervalSinceReferenceDate / 0.45) % 2 == 1
+            let lifted = animations && !reduceMotion && Int(timeline.date.timeIntervalSinceReferenceDate / 0.45) % 2 == 1
             Pixels("Face_Cat_White_" + (happy ? "Happy" : blinking ? "Blink" : "Normal"))
                 .offset(y: lifted ? -Art.scale : 0)
         }
@@ -393,11 +393,11 @@ struct Breathe: ViewModifier {
     static let step = 0.8
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("breathing") private var breathing = true
+    @AppStorage("animations") private var animations = true
 
     func body(content: Content) -> some View {
         TimelineView(.periodic(from: .now, by: Self.step)) { timeline in
-            let up = breathing && !reduceMotion && Int(timeline.date.timeIntervalSinceReferenceDate / Self.step) % 2 == 1
+            let up = animations && !reduceMotion && Int(timeline.date.timeIntervalSinceReferenceDate / Self.step) % 2 == 1
             content.offset(x: up ? Self.distance : 0, y: up ? -Self.distance : 0)
         }
         // Room to move without being cut off at the window's edge.
