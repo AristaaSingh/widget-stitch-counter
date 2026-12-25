@@ -15,6 +15,7 @@ Only the files the app uses are included, unmodified, in `Art Assets/`:
 | Counter boxes | `Input_Field_Pink_Focused.png` |
 | Close button | `IconButton_Close_Pink_*.png` |
 | Settings and back buttons | `Button_Settings_Pink_*.png`, `Button_Back_Pink_*.png` |
+| Project names and rename button | `Input_Field_Pink_Source_9Slice.png`, `Cursor_Wand.png` |
 | Settings checkboxes | `Checkbox_Pink_Off.png`, `Checkbox_Pink_Heart.png` |
 | `+`, `-` and reset buttons | `Button_Blank_Pink_*.png`, `Button_Blank_Lavender_*.png` |
 | Cat mascot | `Face_Cat_White_Normal.png`, `_Blink.png`, `_Happy.png` |

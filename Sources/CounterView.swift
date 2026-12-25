@@ -12,12 +12,58 @@ enum ClickSound {
     }
 }
 
-/// Row and stitch counts, saved as soon as they change.
-final class Counts: ObservableObject {
-    private let defaults = UserDefaults.standard
+/// One save slot.
+struct Project {
+    var name = ""
+    var rows = 0
+    var stitches = 0
+}
 
-    @Published var rows: Int { didSet { defaults.set(rows, forKey: "rows") } }
-    @Published var stitches: Int { didSet { defaults.set(stitches, forKey: "stitches") } }
+/// The five save slots and their counts, saved as soon as anything changes.
+final class Counts: ObservableObject {
+    static let slotCount = 5
+    static let nameLimit = 12
+    /// The characters the pixel font can draw.
+    private static let nameCharacters = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !?.,:'-+/()&#")
+
+    private let defaults: UserDefaults
+
+    @Published private(set) var projects: [Project] { didSet { save() } }
+    /// Which slot is on screen, counting from 0.
+    @Published private(set) var current: Int { didSet { defaults.set(current, forKey: "slot") } }
+    /// The slot whose name is being typed, if any.
+    @Published var editing: Int?
+
+    var rows: Int {
+        get { projects[current].rows }
+        set { projects[current].rows = newValue }
+    }
+    var stitches: Int {
+        get { projects[current].stitches }
+        set { projects[current].stitches = newValue }
+    }
+
+    func select(_ slot: Int) {
+        editing = nil
+        current = slot
+    }
+
+    /// Adds what was typed to the name, leaving out anything the font lacks.
+    func type(_ text: String) {
+        guard let slot = editing else { return }
+        let allowed = text.uppercased().filter(Self.nameCharacters.contains)
+        projects[slot].name = String((projects[slot].name + allowed).prefix(Self.nameLimit))
+    }
+
+    func deleteLetter() {
+        guard let slot = editing else { return }
+        projects[slot].name = String(projects[slot].name.dropLast())
+    }
+
+    private func save() {
+        defaults.set(projects.map { ["name": $0.name, "rows": $0.rows, "stitches": $0.stitches] as [String: Any] },
+                     forKey: "projects")
+    }
 
     static let stitchSteps = [1, 5, 10, 20]
 
@@ -29,10 +75,21 @@ final class Counts: ObservableObject {
         addStitches(direction > 0 ? stitchStep : -1)
     }
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         stitchStep = max(1, defaults.integer(forKey: "stitchStep"))
-        rows = defaults.integer(forKey: "rows")
-        stitches = defaults.integer(forKey: "stitches")
+        let saved = defaults.array(forKey: "projects") as? [[String: Any]]
+        var loaded = (saved ?? []).prefix(Self.slotCount).map {
+            Project(name: $0["name"] as? String ?? "", rows: $0["rows"] as? Int ?? 0,
+                    stitches: $0["stitches"] as? Int ?? 0)
+        }
+        // Counts from before there were slots carry on in the first one.
+        if saved == nil {
+            loaded = [Project(rows: defaults.integer(forKey: "rows"), stitches: defaults.integer(forKey: "stitches"))]
+        }
+        loaded += Array(repeating: Project(), count: Self.slotCount - loaded.count)
+        projects = loaded
+        current = min(max(0, defaults.integer(forKey: "slot")), Self.slotCount - 1)
     }
 
     func addRows(_ amount: Int) { change(\.rows, by: amount) }
@@ -177,54 +234,17 @@ struct CounterView: View {
     @ObservedObject var counts: Counts
     let close: () -> Void
     @State var showingSettings = false
+    @State var showingProjects = false
     @State private var confirmingReset = false
     @AppStorage("animations") private var animations = true
     @AppStorage("sound") private var sound = true
 
     var body: some View {
         VStack(spacing: 7) {
-            HStack(spacing: 6) {
-                Mascot(rows: counts.rows)
-                VStack(alignment: .leading, spacing: 3) {
-                    Pixels(Art.rimmedWord("CROCHET"), scale: 2)
-                    Pixels(Art.rimmedWord("COUNTER!"), scale: 2)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Crochet Counter!")
-                .accessibilityAddTraits(.isHeader)
-            }
-            .padding(.trailing, 12)
-            .frame(maxWidth: .infinity)
-            .overlay {
-                Twinkle(color: "Yellow", scale: 1).offset(x: -68, y: 2)
-                Twinkle(scale: 1, phase: 3).offset(x: -76, y: 16)
-                Twinkle(color: "Yellow", scale: 1, phase: 5).offset(x: 70, y: 14)
-            }
-            if showingSettings {
-                settings
+            if showingProjects {
+                projectList
             } else {
-                CounterRow(title: "ROWS", name: "row", value: counts.rows, add: counts.addRows)
-                CounterRow(title: "STITCHES", name: "stitch", value: counts.stitches, add: counts.pressStitches,
-                           step: counts.stitchStep)
-            }
-            if showingSettings {
-                Button {
-                    ClickSound.play()
-                    showingSettings = false
-                } label: { EmptyView() }
-                    .buttonStyle(SpriteButtonStyle.word("Back"))
-                    .accessibilityLabel("Back")
-            } else {
-                HStack(spacing: 4) {
-                    resetButton
-                    Button {
-                        ClickSound.play()
-                        confirmingReset = false
-                        showingSettings = true
-                    } label: { EmptyView() }
-                        .buttonStyle(SpriteButtonStyle.word("Settings"))
-                        .accessibilityLabel("Settings")
-                }
+                counterScreen
             }
         }
         .padding(.top, 14)
@@ -244,6 +264,64 @@ struct CounterView: View {
         .modifier(Breathe())
     }
 
+    /// The heading with the counters or the settings under it.
+    @ViewBuilder private var counterScreen: some View {
+            HStack(spacing: 6) {
+                // A new identity per slot, so switching doesn't count as finishing a row.
+                Mascot(rows: counts.rows).id(counts.current)
+                VStack(alignment: .leading, spacing: 3) {
+                    Pixels(Art.rimmedWord("CROCHET"), scale: 2)
+                    Pixels(Art.rimmedWord("COUNTER!"), scale: 2)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Crochet Counter!")
+                .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.trailing, 12)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                Twinkle(color: "Yellow", scale: 1).offset(x: -68, y: 2)
+                Twinkle(scale: 1, phase: 3).offset(x: -76, y: 16)
+                Twinkle(color: "Yellow", scale: 1, phase: 5).offset(x: 70, y: 14)
+            }
+            if showingSettings {
+                settings
+            } else {
+                CounterRow(title: "ROWS", name: "row", value: counts.rows, add: counts.addRows)
+                    .id(counts.current)
+                CounterRow(title: "STITCHES", name: "stitch", value: counts.stitches, add: counts.pressStitches,
+                           step: counts.stitchStep)
+                    .id(counts.current)
+            }
+            if showingSettings {
+                HStack(spacing: 4) {
+                    Button {
+                        ClickSound.play()
+                        showingProjects = true
+                    } label: { Pixels(Art.rimmedWord("PROJECTS")).offset(y: -Art.scale) }
+                        .buttonStyle(SpriteButtonStyle.blank("Pink", width: 61))
+                        .accessibilityLabel("Projects")
+                    Button {
+                        ClickSound.play()
+                        showingSettings = false
+                    } label: { EmptyView() }
+                        .buttonStyle(SpriteButtonStyle.word("Back"))
+                        .accessibilityLabel("Back")
+                }
+            } else {
+                HStack(spacing: 4) {
+                    resetButton
+                    Button {
+                        ClickSound.play()
+                        confirmingReset = false
+                        showingSettings = true
+                    } label: { EmptyView() }
+                        .buttonStyle(SpriteButtonStyle.word("Settings"))
+                        .accessibilityLabel("Settings")
+                }
+            }
+    }
+
     private var windowFrame: some View {
         let art = Art.stickerFrame(width: 140, height: 144)
         return ZStack(alignment: .topLeading) {
@@ -256,6 +334,60 @@ struct CounterView: View {
             }
         }
         .frame(width: 210, height: 216)
+    }
+
+    /// The five save slots. Click a name to count on it, or the pencil to rename it.
+    @ViewBuilder private var projectList: some View {
+        PixelText(text: "PROJECTS", color: Palette.rose)
+            .padding(.top, 2)
+            .padding(.bottom, 5)
+        VStack(spacing: 3) {
+            ForEach(0..<Counts.slotCount, id: \.self, content: projectRow)
+        }
+        Button {
+            ClickSound.play()
+            counts.editing = nil
+            showingProjects = false
+        } label: { EmptyView() }
+            .buttonStyle(SpriteButtonStyle.word("Back"))
+            .accessibilityLabel("Back to settings")
+    }
+
+    private func projectRow(_ slot: Int) -> some View {
+        let typing = counts.editing == slot
+        let chosen = counts.current == slot
+        let name = counts.projects[slot].name
+        let title = name.isEmpty ? "PROJECT \(slot + 1)" : name
+        return HStack(spacing: 4) {
+            Button {
+                ClickSound.play()
+                counts.select(slot)
+                // Straight back to counting on the one just picked.
+                showingProjects = false
+                showingSettings = false
+            } label: {
+                PixelText(text: typing ? name + "_" : title, color: chosen || typing ? Palette.ink : Palette.rose)
+                    .frame(width: 144, height: 24)
+                    .background {
+                        // The pink outline marks the project in use.
+                        Pixels(Art.frame(chosen || typing ? "Input_Field_Pink_Focused" : "Input_Field_Pink_Source_9Slice",
+                                         width: 96, height: 16, left: 6, top: 6, right: 6, bottom: 6))
+                    }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(chosen ? .isSelected : [])
+            Button {
+                ClickSound.play()
+                counts.editing = typing ? nil : slot
+            } label: {
+                // A pencil.png in Art Assets takes over from the wand.
+                Pixels(Art.image("pencil") ?? Art.image("Cursor_Wand"), scale: 1)
+            }
+            .buttonStyle(SpriteButtonStyle.blank(typing ? "Lavender" : "Pink", width: 22))
+            .accessibilityLabel("Rename \(title)")
+        }
     }
 
     /// Takes the place of the two counters, at the same size.
@@ -313,7 +445,7 @@ struct CounterView: View {
         }
         // 61 art pixels is the width of the pack's Settings button.
         .buttonStyle(SpriteButtonStyle.blank(confirmingReset ? "Lavender" : "Pink", width: 61))
-        .accessibilityLabel(confirmingReset ? "Confirm reset" : "Reset both counts")
+        .accessibilityLabel(confirmingReset ? "Confirm reset" : "Reset both counts in this project")
     }
 
     /// Takes two clicks, so a stray one can't wipe a project.

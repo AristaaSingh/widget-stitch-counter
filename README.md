@@ -9,6 +9,7 @@ A light and cute row and stitch counter for your macbook! Accessable from the ma
 - **Stitch steps:** add 1, 5, 10 or 20 stitches per press
 - `−` always takes away one, (for fixing mistakes)
 - macOS 'Frog' sound on button presses and arrow keys (mute it in Settings or by right-clicking the menu bar icon)
+- **Five project slots**, each with its own name and counts: pick one under **Settings → Projects**, and use the wand button to rename it (Return or `Esc` finishes)
 - **Reset** asks "sure?" first, so one stray click can't wipe your project
 - Counts and settings are saved when you quit
 

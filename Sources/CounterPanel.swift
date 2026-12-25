@@ -7,7 +7,13 @@ final class CounterPanel: NSPanel {
     // Borderless windows refuse keyboard input unless told otherwise.
     override var canBecomeKey: Bool { true }
 
+    override func resignKey() {
+        super.resignKey()
+        counts?.editing = nil
+    }
+
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, handleTyping(event) { return }
         if event.type == .keyDown, handleArrow(event) { return }
         // 53 is the Esc key. The menu bar icon brings the counter back.
         if event.type == .keyDown, event.keyCode == 53 {
@@ -15,6 +21,19 @@ final class CounterPanel: NSPanel {
             return
         }
         super.sendEvent(event)
+    }
+
+    /// While a project is being named, keys spell the name. Return or Esc finishes.
+    private func handleTyping(_ event: NSEvent) -> Bool {
+        guard let counts, counts.editing != nil,
+              event.modifierFlags.isDisjoint(with: [.command, .control]) else { return false }
+        switch event.keyCode {
+        case 36, 76, 53: counts.editing = nil  // Return, keypad Enter, Esc
+        case 51: counts.deleteLetter()
+        default:
+            if event.specialKey == nil { counts.type(event.characters ?? "") }
+        }
+        return true
     }
 
     private func handleArrow(_ event: NSEvent) -> Bool {
